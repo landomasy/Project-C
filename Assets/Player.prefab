@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 6675859969201123353}
   - component: {fileID: 8782185150231921177}
   - component: {fileID: 4629833417309348767}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: PlayerCamera
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -163,7 +163,8 @@ GameObject:
   - component: {fileID: 4969112473589145742}
   - component: {fileID: 6813840515750179097}
   - component: {fileID: 7151719700292183515}
-  m_Layer: 0
+  - component: {fileID: 838238209506240725}
+  m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -269,6 +270,20 @@ MonoBehaviour:
   crouchHeight: 1.2
   spawnSpacing: 3
   model: {fileID: 7217335454272584696}
+--- !u!114 &838238209506240725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2977898485516926808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa05caa503128943aaab44729f32f08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerRespawn
+  fallRespawnDistance: 15
+  spawnSpread: 1.5
 --- !u!1 &3406694905275417343
 GameObject:
   m_ObjectHideFlags: 0
@@ -280,7 +295,7 @@ GameObject:
   - component: {fileID: 7217335454272584696}
   - component: {fileID: 6915304312979844440}
   - component: {fileID: 7882767090068910216}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Model
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -370,7 +385,7 @@ GameObject:
   - component: {fileID: 5767896228850633799}
   - component: {fileID: 2455189975542570692}
   - component: {fileID: 4732776978102126800}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Nose
   m_TagString: Untagged
   m_Icon: {fileID: 0}

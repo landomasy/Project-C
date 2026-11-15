@@ -6,6 +6,8 @@
  *          Unity's new Input System and a CharacterController, with camera-relative movement,
  *          sprinting, crouching, jumping with coyote time and jump buffering, and a model
  *          that turns to face the direction of movement."
+ * Revision (November 8, 2026): Added a Teleport method, used by the respawn system, that moves
+ *          the player and clears its momentum.
  */
 
 using UnityEngine;
@@ -85,6 +87,17 @@ public class ThirdPersonPlayer : MonoBehaviour
         // Apply horizontal and vertical movement together in a single move
         Vector3 velocity = horizontalVelocity + Vector3.up * verticalVelocity;
         controller.Move(velocity * Time.deltaTime);
+    }
+
+    // Moves the player to a new position and clears all momentum (used when respawning)
+    public void Teleport(Vector3 position)
+    {
+        controller.enabled = false;   // The CharacterController blocks direct position changes
+        transform.position = position;
+        controller.enabled = true;
+
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
     }
 
     // Moves relative to where this player's camera is facing, and turns the model toward the movement
