@@ -5,6 +5,8 @@
  * Prompt: "Write an orbiting third-person camera for a local split-screen game using the new
  *          Input System, with different handling for mouse and gamepad look, and collision
  *          so the camera doesn't pass through walls."
+ * Revision (November 15, 2026): Applies the mouse and controller sensitivity multipliers saved
+ *          from the Options menu when the camera starts.
  */
 
 using UnityEngine;
@@ -34,6 +36,10 @@ public class ThirdPersonCamera : MonoBehaviour
         if (target == null) target = transform.parent;
         playerInput = target.GetComponent<PlayerInput>();
         lookAction = playerInput.actions["Look"];
+
+        // Apply the sensitivity multipliers saved from the Options menu (1 means unchanged)
+        mouseSensitivity *= PlayerPrefs.GetFloat("MouseSensitivity", 1f);
+        stickLookSpeed *= PlayerPrefs.GetFloat("StickSensitivity", 1f);
 
         yaw = target.eulerAngles.y;
         currentDistance = distance;
