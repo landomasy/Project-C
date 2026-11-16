@@ -6,6 +6,10 @@
  *          both players to join, runs a countdown, freezes player input until the race starts,
  *          ends the race when a player reaches the summit or the time limit runs out, and shows
  *          a results screen with the winner's time and how far up the tower the other player got."
+ * Revision (November 15, 2026): Added IsRacing and paused so a pause menu can freeze player input,
+ *          and a GoToMainMenu method for the results screen.
+ * Revision (November 15, 2026): Reads the player count chosen in the Main Menu, stops new players
+ *          joining once the race can start, and shows solo-style results in one-player mode.
  */
 
 using System.Collections.Generic;
@@ -23,9 +27,9 @@ public class RaceManager : MonoBehaviour
     private enum RaceState { WaitingForPlayers, Countdown, Racing, Finished }
 
     [Header("Race Settings")]
-    public int requiredPlayers = 2;      // Players that must join before the countdown begins (set to 1 for solo testing)
+    public int requiredPlayers = 2;      // Players needed to start; the Main Menu choice overrides this when there is one
     public float countdownSeconds = 3f;  // Length of the 3-2-1 countdown
-    public float timeLimit = 300f;       // Seconds before the race ends and both players lose
+    public float timeLimit = 300f;       // Seconds before the race ends and everyone loses
     public float towerBaseY = 0f;        // Height of the ground, used to work out how far up players got
     public Transform summit;             // The SummitGoal object, whose height marks the top of the tower
 
@@ -34,6 +38,12 @@ public class RaceManager : MonoBehaviour
     public TextMeshProUGUI timerText;    // Time remaining, shown at the top of the screen
     public GameObject resultsPanel;      // Panel shown when the race ends
     public TextMeshProUGUI resultsText;  // Text inside the results panel
+
+    // Set by the pause menu; while true, players can't move or look
+    [HideInInspector] public bool paused;
+
+    // True while the race itself is running (not waiting, counting down, or finished)
+    public bool IsRacing => state == RaceState.Racing;
 
     private RaceState state = RaceState.WaitingForPlayers;
     private float countdownTimer;        // Counts down during the countdown stage
@@ -50,6 +60,9 @@ public class RaceManager : MonoBehaviour
 
     void Start()
     {
+        // If the player count was chosen in the Main Menu, use it instead of the Inspector value
+        if (GameSettings.PlayerCount > 0) requiredPlayers = GameSettings.PlayerCount;
+
         if (resultsPanel != null) resultsPanel.SetActive(false);
         UpdateTimerText(timeLimit);
     }
@@ -60,11 +73,14 @@ public class RaceManager : MonoBehaviour
         {
             case RaceState.WaitingForPlayers:
                 // PlayerInput.all lists every player that has joined so far
-                centerText.text = "Waiting for players...\n" + PlayerInput.all.Count + " / " + requiredPlayers;
+                centerText.text = "Press a key or controller button to join\n" + PlayerInput.all.Count + " / " + requiredPlayers;
                 if (PlayerInput.all.Count >= requiredPlayers)
                 {
                     state = RaceState.Countdown;
                     countdownTimer = countdownSeconds;
+
+                    // Everyone who is needed has joined, so stop accepting more players
+                    if (PlayerInputManager.instance != null) PlayerInputManager.instance.DisableJoining();
                 }
                 break;
 
@@ -84,7 +100,7 @@ public class RaceManager : MonoBehaviour
                 break;
         }
 
-        // Players can only move and look while the race is actually running
+        // Players can only move and look while the race is actually running (and not paused)
         ApplyInputState();
     }
 
@@ -120,7 +136,7 @@ public class RaceManager : MonoBehaviour
 
         UpdateTimerText(timeRemaining);
 
-        // Time limit reached: both players lose
+        // Time limit reached: everyone loses
         if (timeRemaining <= 0f) EndRaceTimeUp();
     }
 
@@ -129,14 +145,24 @@ public class RaceManager : MonoBehaviour
     {
         if (state != RaceState.Racing) return;
 
-        string text = "PLAYER " + (winner.playerIndex + 1) + " WINS!\nTime: " + FormatTime(raceTime);
+        string text;
 
-        // Show how far up the tower each of the other players got
-        for (int i = 0; i < PlayerInput.all.Count; i++)
+        if (requiredPlayers == 1)
         {
-            PlayerInput other = PlayerInput.all[i];
-            if (other == winner) continue;
-            text += "\n\nPlayer " + (other.playerIndex + 1) + " reached " + ProgressPercent(other.playerIndex) + "% of the tower";
+            // Solo run: there is no opponent to beat, so just report the time
+            text = "SUMMIT REACHED!\nTime: " + FormatTime(raceTime);
+        }
+        else
+        {
+            text = "PLAYER " + (winner.playerIndex + 1) + " WINS!\nTime: " + FormatTime(raceTime);
+
+            // Show how far up the tower each of the other players got
+            for (int i = 0; i < PlayerInput.all.Count; i++)
+            {
+                PlayerInput other = PlayerInput.all[i];
+                if (other == winner) continue;
+                text += "\n\nPlayer " + (other.playerIndex + 1) + " reached " + ProgressPercent(other.playerIndex) + "% of the tower";
+            }
         }
 
         ShowResults(text);
@@ -144,18 +170,28 @@ public class RaceManager : MonoBehaviour
 
     void EndRaceTimeUp()
     {
-        string text = "TIME'S UP!\nBoth players lose";
+        string text;
 
-        for (int i = 0; i < PlayerInput.all.Count; i++)
+        if (requiredPlayers == 1)
         {
-            PlayerInput player = PlayerInput.all[i];
-            text += "\n\nPlayer " + (player.playerIndex + 1) + " reached " + ProgressPercent(player.playerIndex) + "% of the tower";
+            int playerNumber = PlayerInput.all[0].playerIndex;
+            text = "TIME'S UP!\nYou reached " + ProgressPercent(playerNumber) + "% of the tower";
+        }
+        else
+        {
+            text = "TIME'S UP!\nBoth players lose";
+
+            for (int i = 0; i < PlayerInput.all.Count; i++)
+            {
+                PlayerInput player = PlayerInput.all[i];
+                text += "\n\nPlayer " + (player.playerIndex + 1) + " reached " + ProgressPercent(player.playerIndex) + "% of the tower";
+            }
         }
 
         ShowResults(text);
     }
 
-    // Shows the results panel and gives the mouse back so the Restart button can be clicked
+    // Shows the results panel and gives the mouse back so the buttons can be clicked
     void ShowResults(string text)
     {
         state = RaceState.Finished;
@@ -175,10 +211,10 @@ public class RaceManager : MonoBehaviour
         return Mathf.RoundToInt(Mathf.Clamp01(fraction) * 100f);
     }
 
-    // Turns every player's input on during the race and off at all other times
+    // Turns every player's input on during the race (unless paused) and off at all other times
     void ApplyInputState()
     {
-        bool shouldBeActive = state == RaceState.Racing;
+        bool shouldBeActive = state == RaceState.Racing && !paused;
 
         for (int i = 0; i < PlayerInput.all.Count; i++)
         {
@@ -204,7 +240,15 @@ public class RaceManager : MonoBehaviour
     // Reloads the scene for a new race; also called by the optional Restart button
     public void Restart()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // Returns to the Main Menu scene; called by the results screen's Main Menu button
+    public void GoToMainMenu()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
     }
 
     // Countdown clock for the HUD, rounded up to whole seconds (for example 04:59)
